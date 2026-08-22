@@ -1,0 +1,2153 @@
+--==================================================
+-- RICK PORTAL GUN
+-- FULL COMBINED LOCAL SCRIPT
+-- PORTAL GUN PERSISTENT INVENTORY
+-- RESPAWN SAFE
+-- POINT A/B SEPARATE TOUCH/CURSOR
+-- PORTALS CLEAR ON MODE CHANGE
+-- MOBILE + PC
+--==================================================
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local TweenService = game:GetService("TweenService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local Backpack = LocalPlayer:WaitForChild("Backpack")
+
+local PORTAL_TEXTURE = "rbxassetid://7493310007"
+local GREEN = Color3.fromRGB(0,255,40)
+
+local portalA = nil
+local portalB = nil
+
+local pointStage = 0
+local pointA = nil
+local pointB = nil
+local pointSelecting = false
+
+local teleportDebounce = false
+local currentMode = "POINT"
+
+local portal_gun = nil
+local portal_sound = nil
+local Handle = nil
+
+--==================================================
+-- GET CURRENT BACKPACK
+--==================================================
+
+local function getBackpack()
+
+	Backpack = LocalPlayer:WaitForChild("Backpack")
+
+	return Backpack
+
+end
+
+--==================================================
+-- REMOVE OLD GUNS
+--==================================================
+
+local function removeOldGuns()
+
+	local backpack = getBackpack()
+
+	for _,container in ipairs({
+		backpack,
+		LocalPlayer.Character
+	}) do
+
+		if container then
+
+			for _,obj in ipairs(container:GetChildren()) do
+
+				if obj:IsA("Tool")
+					and obj.Name == "Portal_Gun" then
+
+					obj:Destroy()
+
+				end
+
+			end
+
+		end
+
+	end
+
+end
+
+removeOldGuns()
+
+--==================================================
+-- CLEAR OLD GUI
+--==================================================
+
+local oldGui =
+	PlayerGui:FindFirstChild("rick_portal_GUI")
+
+if oldGui then
+	oldGui:Destroy()
+end
+
+--==================================================
+-- PORTAL FUNCTIONS
+--==================================================
+
+local function destroyPortal(portal)
+
+	if portal and portal.Parent then
+		portal:Destroy()
+	end
+
+end
+
+local function clearPointSelection()
+
+	pointStage = 0
+	pointA = nil
+	pointB = nil
+	pointSelecting = false
+
+end
+
+local function clearAllPortals()
+
+	destroyPortal(portalA)
+	destroyPortal(portalB)
+
+	portalA = nil
+	portalB = nil
+
+	clearPointSelection()
+
+end
+
+--==================================================
+-- CREATE GUN
+--==================================================
+
+local function createGun()
+
+	if portal_gun and portal_gun.Parent then
+		return portal_gun
+	end
+
+	portal_gun = nil
+	Handle = nil
+	portal_sound = nil
+
+	portal_gun = Instance.new("Tool")
+
+	portal_gun.Name = "Portal_Gun"
+	portal_gun.RequiresHandle = true
+	portal_gun.CanBeDropped = false
+
+	--==================================================
+	-- HANDLE
+	--==================================================
+
+	Handle = Instance.new("Part")
+
+	Handle.Name = "Handle"
+	Handle.Parent = portal_gun
+
+	Handle.Color = Color3.fromRGB(231,231,236)
+	Handle.Material = Enum.Material.Plastic
+
+	Handle.Size = Vector3.new(
+		1.045,
+		0.453,
+		0.453
+	)
+
+	Handle.CFrame =
+		CFrame.new(
+			-10.028,
+			4.312,
+			19.112
+		)
+		*
+		CFrame.Angles(
+			math.rad(0),
+			math.rad(-180),
+			math.rad(107.64)
+		)
+
+	Handle.CanCollide = false
+	Handle.CanTouch = false
+	Handle.CanQuery = false
+	Handle.Massless = true
+
+	--==================================================
+	-- PART CREATOR
+	--==================================================
+
+	local function createPart(
+		name,
+		color,
+		material,
+		size,
+		position,
+		orientation,
+		shape,
+		transparency
+	)
+
+		local p = Instance.new("Part")
+
+		p.Name = name
+		p.Color = color
+		p.Material = material
+		p.Size = size
+
+		p.Position = position
+		p.Orientation = orientation or Vector3.zero
+		p.Transparency = transparency or 0
+
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Massless = true
+
+		if shape then
+			p.Shape = shape
+		end
+
+		p.Parent = portal_gun
+
+		return p
+
+	end
+
+	--==================================================
+	-- PORTAL GUN MODEL
+	--==================================================
+
+	local Union = createPart(
+		"Union",
+		Color3.fromRGB(0,255,0),
+		Enum.Material.Plastic,
+		Vector3.new(0.304,0.476,0.302),
+		Vector3.new(-8.972,5.269,19.079),
+		Vector3.new(0,180,-3.64),
+		nil,
+		0.45
+	)
+
+	local part1 = createPart(
+		"part1",
+		Color3.fromRGB(17,17,17),
+		Enum.Material.Plastic,
+		Vector3.new(0.2,0.24,0.99),
+		Vector3.new(-8.716,4.926,19.111),
+		Vector3.new(0,180,-3.64)
+	)
+
+	local part2 = createPart(
+		"part2",
+		Color3.fromRGB(231,231,236),
+		Enum.Material.Plastic,
+		Vector3.new(1.04,0.3,0.48),
+		Vector3.new(-9.874,4.855,19.095),
+		Vector3.new(-0.02,90,0),
+		Enum.PartType.Cylinder
+	)
+
+	local part3 = createPart(
+		"part3",
+		Color3.fromRGB(17,17,17),
+		Enum.Material.Plastic,
+		Vector3.new(0.2,0.47,0.45),
+		Vector3.new(-8.939,4.948,19.086),
+		Vector3.new(3.47,-90,-90),
+		Enum.PartType.Cylinder
+	)
+
+	local part4 = createPart(
+		"part4",
+		Color3.fromRGB(231,231,236),
+		Enum.Material.Plastic,
+		Vector3.new(1.04,0.3,0.48),
+		Vector3.new(-9.874,4.845,19.095),
+		Vector3.new(-0.02,90,0),
+		Enum.PartType.Cylinder
+	)
+
+	local part5 = createPart(
+		"part5",
+		Color3.fromRGB(17,17,17),
+		Enum.Material.Plastic,
+		Vector3.new(0.2,0.2,0.2),
+		Vector3.new(-9.894,4.93,19.061),
+		Vector3.new(11.67,-90,-90)
+	)
+
+	local part6 = createPart(
+		"part6",
+		Color3.fromRGB(0,255,0),
+		Enum.Material.Neon,
+		Vector3.new(0.2,0.31,0.2),
+		Vector3.new(-8.715,4.919,19.095),
+		Vector3.new(0,180,-3.64),
+		Enum.PartType.Cylinder
+	)
+
+	local part7 = createPart(
+		"part7",
+		Color3.fromRGB(231,231,236),
+		Enum.Material.Plastic,
+		Vector3.new(1.04,0.3,0.48),
+		Vector3.new(-9.874,4.865,19.095),
+		Vector3.new(-0.02,90,0),
+		Enum.PartType.Cylinder
+	)
+
+	local part8 = createPart(
+		"part8",
+		Color3.fromRGB(248,248,248),
+		Enum.Material.SmoothPlastic,
+		Vector3.new(0.2,0.2,0.2),
+		Vector3.new(-8.952,5.2,19.088),
+		Vector3.new(0,0,3.64),
+		nil,
+		1
+	)
+
+	local smoke = Instance.new("Smoke")
+
+	smoke.Color = Color3.fromRGB(
+		82,
+		255,
+		82
+	)
+
+	smoke.Size = 0.1
+	smoke.RiseVelocity = 8
+	smoke.Parent = part8
+
+	local part9 = createPart(
+		"part9",
+		Color3.fromRGB(117,0,0),
+		Enum.Material.Plastic,
+		Vector3.new(0.24,0.27,0.54),
+		Vector3.new(-9.543,4.891,19.086),
+		Vector3.new(0,180,-3.64)
+	)
+
+	local surface = Instance.new("SurfaceGui")
+
+	surface.Face = Enum.NormalId.Top
+	surface.CanvasSize = Vector2.new(800,600)
+	surface.Parent = part9
+
+	local label = Instance.new("TextLabel")
+
+	label.Parent = surface
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.fromRGB(255,255,255)
+	label.Text = "Player"
+	label.TextSize = 100
+	label.Size = UDim2.new(1,0,1,0)
+
+	local part10 = createPart(
+		"part10",
+		Color3.fromRGB(0,255,0),
+		Enum.Material.Neon,
+		Vector3.new(0.2,0.31,0.2),
+		Vector3.new(-8.715,4.919,19.456),
+		Vector3.new(0,180,-3.64),
+		Enum.PartType.Cylinder
+	)
+
+	local part11 = createPart(
+		"part11",
+		Color3.fromRGB(0,255,0),
+		Enum.Material.Neon,
+		Vector3.new(0.2,0.31,0.2),
+		Vector3.new(-8.715,4.919,18.765),
+		Vector3.new(0,180,-3.64),
+		Enum.PartType.Cylinder
+	)
+
+	local part12 = createPart(
+		"part12",
+		Color3.fromRGB(231,231,236),
+		Enum.Material.Plastic,
+		Vector3.new(1.31,0.27,1.03),
+		Vector3.new(-9.279,4.886,19.101),
+		Vector3.new(0,180,-3.64)
+	)
+
+	local part14 = createPart(
+		"part14",
+		Color3.fromRGB(231,231,236),
+		Enum.Material.Plastic,
+		Vector3.new(1.04,0.3,0.48),
+		Vector3.new(-9.874,4.875,19.095),
+		Vector3.new(-0.02,90,0),
+		Enum.PartType.Cylinder
+	)
+
+	--==================================================
+	-- GRIP
+	--==================================================
+
+	portal_gun.GripForward =
+		Vector3.new(0,0,-1)
+
+	portal_gun.GripPos =
+		Vector3.new(0,-0.2,0)
+
+	portal_gun.GripRight =
+		Vector3.new(0,0,-1)
+
+	portal_gun.GripUp =
+		Vector3.new(1,0.015,0)
+
+	--==================================================
+	-- WELD
+	--==================================================
+
+	local function Weld(x,y)
+
+		local W = Instance.new("Weld")
+
+		W.Part0 = x
+		W.Part1 = y
+
+		local CJ = CFrame.new(x.Position)
+
+		W.C0 = x.CFrame:Inverse() * CJ
+		W.C1 = y.CFrame:Inverse() * CJ
+
+		W.Parent = x
+
+		return W
+
+	end
+
+	for _,v in ipairs(portal_gun:GetChildren()) do
+
+		if v:IsA("Part") and v ~= Handle then
+			Weld(v,Handle)
+		end
+
+	end
+
+	--==================================================
+	-- SOUND
+	--==================================================
+
+	portal_sound = Instance.new("Sound")
+
+	portal_sound.SoundId =
+		"rbxassetid://1013378689"
+
+	portal_sound.Volume = 2.5
+	portal_sound.Parent = Handle
+
+	--==================================================
+	-- LIQUID
+	--==================================================
+
+	local liquid = Instance.new("Part")
+
+	liquid.Name = "AnimatedPortalLiquid"
+	liquid.Shape = Enum.PartType.Cylinder
+
+	liquid.Size =
+		Vector3.new(
+			0.22,
+			0.24,
+			0.22
+		)
+
+	liquid.Color =
+		Color3.fromRGB(
+			70,
+			255,
+			20
+		)
+
+	liquid.Material = Enum.Material.Neon
+	liquid.Transparency = 0.1
+
+	liquid.CanCollide = false
+	liquid.CanTouch = false
+	liquid.CanQuery = false
+	liquid.Massless = true
+	liquid.CastShadow = false
+
+	liquid.CFrame = part6.CFrame
+	liquid.Parent = portal_gun
+
+	local liquidWeld = Instance.new("Weld")
+
+	liquidWeld.Name =
+		"LiquidAnimationWeld"
+
+	liquidWeld.Part0 = part6
+	liquidWeld.Part1 = liquid
+
+	liquidWeld.C0 = CFrame.new()
+	liquidWeld.C1 = CFrame.new()
+
+	liquidWeld.Parent = part6
+
+	local liquidLight = Instance.new("PointLight")
+
+	liquidLight.Color = GREEN
+	liquidLight.Brightness = 2
+	liquidLight.Range = 5
+	liquidLight.Parent = liquid
+
+	local liquidRotation = 0
+
+	RunService.RenderStepped:Connect(function(dt)
+
+		if not liquidWeld
+			or not liquidWeld.Parent then
+			return
+		end
+
+		liquidRotation += dt * 8
+
+		liquidWeld.C0 =
+			CFrame.Angles(
+				0,
+				liquidRotation,
+				0
+			)
+
+	end)
+
+	return portal_gun
+
+end
+
+--==================================================
+-- MUZZLE FLASH
+--==================================================
+
+local function muzzleFlash()
+
+	if not Handle then
+		return
+	end
+
+	local flash = Instance.new("Part")
+
+	flash.Shape = Enum.PartType.Ball
+	flash.Material = Enum.Material.Neon
+	flash.Color = GREEN
+
+	flash.Size =
+		Vector3.new(
+			0.5,
+			0.5,
+			0.5
+		)
+
+	flash.Transparency = 0
+	flash.CanCollide = false
+	flash.Anchored = true
+
+	flash.CFrame =
+		Handle.CFrame *
+		CFrame.new(
+			-0.65,
+			0,
+			0
+		)
+
+	flash.Parent = workspace
+
+	local light = Instance.new("PointLight")
+
+	light.Color = GREEN
+	light.Brightness = 8
+	light.Range = 12
+	light.Parent = flash
+
+	TweenService:Create(
+		flash,
+		TweenInfo.new(0.18),
+		{
+			Size = Vector3.new(2,2,2),
+			Transparency = 1
+		}
+	):Play()
+
+	task.delay(0.2,function()
+
+		if flash then
+			flash:Destroy()
+		end
+
+	end)
+
+end
+
+--==================================================
+-- PORTAL
+--==================================================
+
+local function create_portal(
+	position,
+	lookDirection
+)
+
+	local portal = Instance.new("Part")
+
+	portal.Name = "TeleportPortal"
+
+	portal.Size =
+		Vector3.new(
+			6,
+			8,
+			0.25
+		)
+
+	portal.Transparency = 1
+	portal.Anchored = true
+	portal.CanCollide = false
+	portal.CanTouch = true
+
+	local direction =
+		Vector3.new(
+			lookDirection.X,
+			0,
+			lookDirection.Z
+		)
+
+	if direction.Magnitude < 0.01 then
+
+		direction =
+			Vector3.new(
+				0,
+				0,
+				-1
+			)
+
+	else
+
+		direction =
+			direction.Unit
+
+	end
+
+	portal.CFrame =
+		CFrame.lookAt(
+			position + Vector3.new(0,0,0),
+			position + Vector3.new(0,0,0) + direction
+		)
+
+	portal.Parent = workspace
+
+	local decalFront = Instance.new("Decal")
+
+	decalFront.Face =
+		Enum.NormalId.Front
+
+	decalFront.Texture =
+		PORTAL_TEXTURE
+
+	decalFront.Parent = portal
+
+	local decalBack = Instance.new("Decal")
+
+	decalBack.Face =
+		Enum.NormalId.Back
+
+	decalBack.Texture =
+		PORTAL_TEXTURE
+
+	decalBack.Parent = portal
+
+	local light = Instance.new("PointLight")
+
+	light.Color =
+		Color3.fromRGB(
+			70,
+			255,
+			0
+		)
+
+	light.Brightness = 7
+	light.Range = 14
+	light.Parent = portal
+
+	local attachment =
+		Instance.new("Attachment")
+
+	attachment.Parent = portal
+
+	local particles =
+		Instance.new("ParticleEmitter")
+
+	particles.Texture =
+		"rbxasset://textures/particles/sparkles_main.dds"
+
+	particles.Color =
+		ColorSequence.new(
+			Color3.fromRGB(
+				80,
+				255,
+				0
+			)
+		)
+
+	particles.LightEmission = 1
+	particles.Rate = 35
+
+	particles.Lifetime =
+		NumberRange.new(
+			0.3,
+			0.8
+		)
+
+	particles.Speed =
+		NumberRange.new(
+			1,
+			4
+		)
+
+	particles.SpreadAngle =
+		Vector2.new(
+			360,
+			360
+		)
+
+	particles.Parent = attachment
+
+	task.spawn(function()
+
+		local originalSize =
+			portal.Size
+
+		while portal
+			and portal.Parent do
+
+			local scale =
+				1 +
+				math.random(-4,4) / 100
+
+			portal.Size =
+				Vector3.new(
+					originalSize.X * scale,
+					originalSize.Y * scale,
+					originalSize.Z
+				)
+
+			task.wait(0.06)
+
+		end
+
+	end)
+
+	return portal
+
+end
+
+--==================================================
+-- TWO WAY TELEPORT
+--==================================================
+
+local function connectPortalTeleport(
+	entrance,
+	destination
+)
+
+	if not entrance or not destination then
+		return
+	end
+
+	entrance.Touched:Connect(function(hit)
+
+		if teleportDebounce then
+			return
+		end
+
+		local character =
+			LocalPlayer.Character
+
+		if not character then
+			return
+		end
+
+		if not hit:IsDescendantOf(character) then
+			return
+		end
+
+		local hrp =
+			character:FindFirstChild(
+				"HumanoidRootPart"
+			)
+
+		if not hrp then
+			return
+		end
+
+		teleportDebounce = true
+
+		if portal_sound then
+			portal_sound:Play()
+		end
+
+		hrp.CFrame =
+			destination.CFrame *
+			CFrame.new(
+				0,
+				0,
+				-3
+			)
+
+		task.wait(0.7)
+
+		teleportDebounce = false
+
+	end)
+
+end
+
+--==================================================
+-- PORTAL PAIR
+--==================================================
+
+local function createPortalPair(
+	posA,
+	posB
+)
+
+	clearAllPortals()
+
+	local directionA =
+		posB - posA
+
+	local directionB =
+		posA - posB
+
+	portalA =
+		create_portal(
+			posA,
+			directionA
+		)
+
+	portalB =
+		create_portal(
+			posB,
+			directionB
+		)
+
+	connectPortalTeleport(
+		portalA,
+		portalB
+	)
+
+	connectPortalTeleport(
+		portalB,
+		portalA
+	)
+
+end
+
+--==================================================
+-- SCREEN RAYCAST
+--==================================================
+
+local function raycastFromScreen(
+	screenPosition
+)
+
+	local camera =
+		workspace.CurrentCamera
+
+	if not camera then
+		return nil
+	end
+
+	local ray =
+		camera:ViewportPointToRay(
+			screenPosition.X,
+			screenPosition.Y
+		)
+
+	local params =
+		RaycastParams.new()
+
+	params.FilterType =
+		Enum.RaycastFilterType.Exclude
+
+	local character =
+		LocalPlayer.Character
+
+	if character then
+		params.FilterDescendantsInstances =
+			{character}
+	end
+
+	return workspace:Raycast(
+		ray.Origin,
+		ray.Direction * 1000,
+		params
+	)
+
+end
+
+--==================================================
+-- GUI
+--==================================================
+
+local gui =
+	Instance.new("ScreenGui")
+
+gui.Name =
+	"rick_portal_GUI"
+
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = PlayerGui
+
+--==================================================
+-- MAIN FRAME
+--==================================================
+
+local frame =
+	Instance.new("Frame")
+
+frame.Size =
+	UDim2.new(
+		0,
+		340,
+		0,
+		350
+	)
+
+frame.Position =
+	UDim2.new(
+		0.5,
+		-170,
+		0.5,
+		-175
+	)
+
+frame.BackgroundColor3 =
+	Color3.fromRGB(
+		25,
+		25,
+		25
+	)
+
+frame.BackgroundTransparency = 0.1
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+local corner =
+	Instance.new("UICorner")
+
+corner.CornerRadius =
+	UDim.new(
+		0,
+		14
+	)
+
+corner.Parent = frame
+
+--==================================================
+-- MENU TOGGLE
+--==================================================
+
+local menuToggle =
+	Instance.new("TextButton")
+
+menuToggle.Name =
+	"MenuToggle"
+
+menuToggle.Size =
+	UDim2.new(
+		0,
+		60,
+		0,
+		60
+	)
+
+menuToggle.Position =
+	UDim2.new(
+		0,
+		15,
+		1,
+		-80
+	)
+
+menuToggle.BackgroundColor3 =
+	Color3.fromRGB(
+		25,
+		25,
+		25
+	)
+
+menuToggle.BackgroundTransparency = 0.1
+menuToggle.BorderSizePixel = 0
+
+menuToggle.TextColor3 =
+	Color3.fromRGB(
+		255,
+		255,
+		255
+	)
+
+menuToggle.Text =
+	"✕"
+
+menuToggle.TextScaled = true
+menuToggle.Font = Enum.Font.GothamBold
+menuToggle.Parent = gui
+
+local toggleCorner =
+	Instance.new("UICorner")
+
+toggleCorner.CornerRadius =
+	UDim.new(
+		1,
+		0
+	)
+
+toggleCorner.Parent = menuToggle
+
+local menuOpen = true
+
+menuToggle.Activated:Connect(function()
+
+	menuOpen = not menuOpen
+
+	frame.Visible = menuOpen
+
+	if menuOpen then
+		menuToggle.Text = "✕"
+	else
+		menuToggle.Text = "☰"
+	end
+
+end)
+
+--==================================================
+-- BUTTON CREATOR
+--==================================================
+
+local function makeButton(
+	text,
+	x,
+	color
+)
+
+	local button =
+		Instance.new("TextButton")
+
+	button.Size =
+		UDim2.new(
+			0,
+			100,
+			0,
+			38
+		)
+
+	button.Position =
+		UDim2.new(
+			0,
+			x,
+			0,
+			10
+		)
+
+	button.BackgroundColor3 = color
+	button.BorderSizePixel = 0
+
+	button.TextColor3 =
+		Color3.fromRGB(
+			255,
+			255,
+			255
+		)
+
+	button.Text = text
+	button.TextScaled = true
+	button.Font = Enum.Font.GothamBold
+	button.Parent = frame
+
+	local c =
+		Instance.new("UICorner")
+
+	c.CornerRadius =
+		UDim.new(
+			0,
+			8
+		)
+
+	c.Parent = button
+
+	return button
+
+end
+
+local pointButton =
+	makeButton(
+		"POINT",
+		10,
+		Color3.fromRGB(
+			0,
+			130,
+			170
+		)
+	)
+
+local playerButton =
+	makeButton(
+		"PLAYER",
+		120,
+		Color3.fromRGB(
+			0,
+			160,
+			80
+		)
+	)
+
+local placeButton =
+	makeButton(
+		"PLACE",
+		230,
+		Color3.fromRGB(
+			130,
+			80,
+			180
+		)
+	)
+
+--==================================================
+-- INPUT
+--==================================================
+
+local input =
+	Instance.new("TextBox")
+
+input.Size =
+	UDim2.new(
+		0,
+		320,
+		0,
+		45
+	)
+
+input.Position =
+	UDim2.new(
+		0,
+		10,
+		0,
+		60
+	)
+
+input.BackgroundColor3 =
+	Color3.fromRGB(
+		0,
+		0,
+		0
+	)
+
+input.BackgroundTransparency = 0.35
+input.BorderSizePixel = 0
+
+input.TextColor3 =
+	Color3.fromRGB(
+		255,
+		255,
+		255
+	)
+
+input.PlaceholderColor3 =
+	Color3.fromRGB(
+		170,
+		170,
+		170
+	)
+
+input.PlaceholderText =
+	"Player name / Place ID"
+
+input.Text = ""
+input.TextScaled = true
+input.Parent = frame
+
+local inputCorner =
+	Instance.new("UICorner")
+
+inputCorner.CornerRadius =
+	UDim.new(
+		0,
+		8
+	)
+
+inputCorner.Parent = input
+
+--==================================================
+-- FIRE BUTTON
+--==================================================
+
+local fireButton =
+	Instance.new("TextButton")
+
+fireButton.Size =
+	UDim2.new(
+		0,
+		320,
+		0,
+		55
+	)
+
+fireButton.Position =
+	UDim2.new(
+		0,
+		10,
+		0,
+		115
+	)
+
+fireButton.BackgroundColor3 =
+	Color3.fromRGB(
+		0,
+		200,
+		40
+	)
+
+fireButton.BorderSizePixel = 0
+
+fireButton.TextColor3 =
+	Color3.fromRGB(
+		255,
+		255,
+		255
+	)
+
+fireButton.Text =
+	"FIRE"
+
+fireButton.TextScaled = true
+fireButton.Font = Enum.Font.GothamBold
+fireButton.Parent = frame
+
+local fireCorner =
+	Instance.new("UICorner")
+
+fireCorner.CornerRadius =
+	UDim.new(
+		0,
+		10
+	)
+
+fireCorner.Parent = fireButton
+
+--==================================================
+-- STATUS
+--==================================================
+
+local status =
+	Instance.new("TextLabel")
+
+status.Size =
+	UDim2.new(
+		0,
+		320,
+		0,
+		45
+	)
+
+status.Position =
+	UDim2.new(
+		0,
+		10,
+		0,
+		180
+	)
+
+status.BackgroundTransparency = 1
+
+status.TextColor3 =
+	Color3.fromRGB(
+		255,
+		255,
+		255
+	)
+
+status.Text =
+	"POINT: FIRE → A → B"
+
+status.TextScaled = true
+status.Font = Enum.Font.Gotham
+status.Parent = frame
+
+--==================================================
+-- RESET
+--==================================================
+
+local resetButton =
+	Instance.new("TextButton")
+
+resetButton.Size =
+	UDim2.new(
+		0,
+		320,
+		0,
+		45
+	)
+
+resetButton.Position =
+	UDim2.new(
+		0,
+		10,
+		0,
+		235
+	)
+
+resetButton.BackgroundColor3 =
+	Color3.fromRGB(
+		130,
+		30,
+		30
+	)
+
+resetButton.BorderSizePixel = 0
+
+resetButton.TextColor3 =
+	Color3.fromRGB(
+		255,
+		255,
+		255
+	)
+
+resetButton.Text =
+	"RESET PORTALS"
+
+resetButton.TextScaled = true
+resetButton.Font = Enum.Font.GothamBold
+resetButton.Parent = frame
+
+local resetCorner =
+	Instance.new("UICorner")
+
+resetCorner.CornerRadius =
+	UDim.new(
+		0,
+		8
+	)
+
+resetCorner.Parent = resetButton
+
+--==================================================
+-- START POINT SELECTION
+--==================================================
+
+local function startPointSelection()
+
+	if currentMode ~= "POINT" then
+		return
+	end
+
+	clearPointSelection()
+
+	pointSelecting = true
+	pointStage = 1
+
+	status.Text =
+		"TAP / CLICK → SET POINT A"
+
+end
+
+--==================================================
+-- SET POINT
+--==================================================
+
+local function setPoint(position)
+
+	if currentMode ~= "POINT" then
+		return
+	end
+
+	if not pointSelecting then
+		return
+	end
+
+	if pointStage == 1 then
+
+		pointA = position
+
+		pointStage = 2
+
+		muzzleFlash()
+
+		if portal_sound then
+			portal_sound:Play()
+		end
+
+		status.Text =
+			"POINT A SET → TAP / CLICK POINT B"
+
+		return
+
+	end
+
+	if pointStage == 2 then
+
+		pointB = position
+
+		muzzleFlash()
+
+		if portal_sound then
+			portal_sound:Play()
+		end
+
+		createPortalPair(
+			pointA,
+			pointB
+		)
+
+		pointStage = 0
+		pointSelecting = false
+
+		pointA = nil
+		pointB = nil
+
+		status.Text =
+			"PORTALS READY → ENTER ONE"
+
+	end
+
+end
+
+--==================================================
+-- FIND PLAYER
+--==================================================
+
+local function findPlayer(name)
+
+	name =
+		string.lower(
+			string.gsub(
+				name,
+				"^%s*(.-)%s*$",
+				"%1"
+			)
+		)
+
+	for _,player in ipairs(
+		Players:GetPlayers()
+	) do
+
+		if string.lower(player.Name) == name
+			or string.lower(player.DisplayName) == name then
+
+			return player
+
+		end
+
+	end
+
+	for _,player in ipairs(
+		Players:GetPlayers()
+	) do
+
+		if string.lower(player.Name):sub(
+			1,
+			#name
+		) == name then
+
+			return player
+
+		end
+
+	end
+
+	return nil
+
+end
+
+--==================================================
+-- PLAYER PORTAL
+--==================================================
+
+local function firePlayerPortal(
+	playerName
+)
+
+	local target =
+		findPlayer(playerName)
+
+	if not target then
+		return false
+	end
+
+	if not target.Character then
+		return false
+	end
+
+	local targetHRP =
+		target.Character:
+		FindFirstChild(
+			"HumanoidRootPart"
+		)
+
+	local character =
+		LocalPlayer.Character
+
+	if not targetHRP or not character then
+		return false
+	end
+
+	local hrp =
+		character:
+		FindFirstChild(
+			"HumanoidRootPart"
+		)
+
+	if not hrp then
+		return false
+	end
+
+	muzzleFlash()
+
+	if portal_sound then
+		portal_sound:Play()
+	end
+
+	clearAllPortals()
+
+	local frontPosition =
+		hrp.Position +
+		hrp.CFrame.LookVector * 5
+
+	local entrance =
+		create_portal(
+			frontPosition,
+			hrp.CFrame.LookVector
+		)
+
+	local destination =
+		create_portal(
+			targetHRP.Position,
+			-targetHRP.CFrame.LookVector
+		)
+
+	portalA = entrance
+	portalB = destination
+
+	connectPortalTeleport(
+		entrance,
+		destination
+	)
+
+	return true
+
+end
+
+--==================================================
+-- PLACE PORTAL
+--==================================================
+
+local function firePlacePortal(placeId)
+
+	placeId =
+		tonumber(placeId)
+
+	if not placeId then
+		return false
+	end
+
+	local character =
+		LocalPlayer.Character
+
+	if not character then
+		return false
+	end
+
+	local hrp =
+		character:
+		FindFirstChild(
+			"HumanoidRootPart"
+		)
+
+	if not hrp then
+		return false
+	end
+
+	muzzleFlash()
+
+	if portal_sound then
+		portal_sound:Play()
+	end
+
+	clearAllPortals()
+
+	local position =
+		hrp.Position +
+		hrp.CFrame.LookVector * 5
+
+	local portal =
+		create_portal(
+			position,
+			hrp.CFrame.LookVector
+		)
+
+	portalA = portal
+
+	portal.Touched:Connect(function(hit)
+
+		if teleportDebounce then
+			return
+		end
+
+		local character =
+			LocalPlayer.Character
+
+		if not character then
+			return
+		end
+
+		if not hit:IsDescendantOf(character) then
+			return
+		end
+
+		teleportDebounce = true
+
+		if portal_sound then
+			portal_sound:Play()
+		end
+
+		local success =
+			pcall(function()
+
+				TeleportService:Teleport(
+					placeId,
+					LocalPlayer
+				)
+
+			end)
+
+		if not success then
+			teleportDebounce = false
+		end
+
+	end)
+
+	return true
+
+end
+
+--==================================================
+-- MODE
+--==================================================
+
+local function setMode(mode)
+
+	clearAllPortals()
+
+	currentMode = mode
+
+	if mode == "POINT" then
+
+		status.Text =
+			"POINT: FIRE → TAP A → TAP B"
+
+		input.PlaceholderText =
+			"Point mode"
+
+	elseif mode == "PLAYER" then
+
+		status.Text =
+			"PLAYER: ENTER NAME → FIRE"
+
+		input.PlaceholderText =
+			"Player name"
+
+	elseif mode == "PLACE" then
+
+		status.Text =
+			"PLACE: ENTER ID → FIRE"
+
+		input.PlaceholderText =
+			"Place ID"
+
+	end
+
+end
+
+--==================================================
+-- FIRE
+--==================================================
+
+local function fire()
+
+	if currentMode == "PLAYER" then
+
+		if input.Text == "" then
+
+			status.Text =
+				"ENTER PLAYER NAME"
+
+			return
+
+		end
+
+		local success =
+			firePlayerPortal(
+				input.Text
+			)
+
+		if success then
+
+			status.Text =
+				"ENTER THE PORTAL"
+
+		else
+
+			status.Text =
+				"PLAYER NOT FOUND"
+
+		end
+
+		return
+
+	end
+
+	if currentMode == "PLACE" then
+
+		if input.Text == "" then
+
+			status.Text =
+				"ENTER PLACE ID"
+
+			return
+
+		end
+
+		local success =
+			firePlacePortal(
+				input.Text
+			)
+
+		if success then
+
+			status.Text =
+				"ENTER THE PORTAL"
+
+		else
+
+			status.Text =
+				"INVALID PLACE ID"
+
+		end
+
+		return
+
+	end
+
+	if currentMode == "POINT" then
+
+		if not pointSelecting then
+
+			startPointSelection()
+
+		else
+
+			status.Text =
+				"TAP / CLICK SCREEN TO SET POINT"
+
+		end
+
+	end
+
+end
+
+--==================================================
+-- BUTTON CONNECTIONS
+--==================================================
+
+pointButton.Activated:Connect(function()
+	setMode("POINT")
+end)
+
+playerButton.Activated:Connect(function()
+	setMode("PLAYER")
+end)
+
+placeButton.Activated:Connect(function()
+	setMode("PLACE")
+end)
+
+fireButton.Activated:Connect(fire)
+
+--==================================================
+-- TOOL ACTIVATED
+--==================================================
+
+local function connectTool()
+
+	if not portal_gun then
+		return
+	end
+
+	portal_gun.Activated:Connect(function()
+		fire()
+	end)
+
+end
+
+--==================================================
+-- MOBILE FIRE BUTTON
+--==================================================
+
+if UserInputService.TouchEnabled then
+
+	local mobileButton =
+		Instance.new("TextButton")
+
+	mobileButton.Size =
+		UDim2.new(
+			0,
+			80,
+			0,
+			80
+		)
+
+	mobileButton.Position =
+		UDim2.new(
+			1,
+			-100,
+			1,
+			-130
+		)
+
+	mobileButton.BackgroundColor3 =
+		Color3.fromRGB(
+			0,
+			200,
+			40
+		)
+
+	mobileButton.TextColor3 =
+		Color3.fromRGB(
+			255,
+			255,
+			255
+		)
+
+	mobileButton.Text =
+		"FIRE"
+
+	mobileButton.TextScaled = true
+	mobileButton.Font = Enum.Font.GothamBold
+	mobileButton.BorderSizePixel = 0
+	mobileButton.Parent = gui
+
+	local mobileCorner =
+		Instance.new("UICorner")
+
+	mobileCorner.CornerRadius =
+		UDim.new(
+			1,
+			0
+		)
+
+	mobileCorner.Parent = mobileButton
+
+	mobileButton.Activated:Connect(function()
+		fire()
+	end)
+
+end
+
+--==================================================
+-- MOBILE POINT
+--==================================================
+
+if UserInputService.TouchEnabled then
+
+	UserInputService.TouchTap:Connect(
+		function(
+			touchPositions,
+			processed
+		)
+
+			if processed then
+				return
+			end
+
+			if currentMode ~= "POINT" then
+				return
+			end
+
+			if not pointSelecting then
+				return
+			end
+
+			local touch =
+				touchPositions[1]
+
+			if not touch then
+				return
+			end
+
+			local result =
+				raycastFromScreen(
+					touch
+				)
+
+			if not result then
+
+				status.Text =
+					"NO TARGET"
+
+				return
+
+			end
+
+			setPoint(
+				result.Position
+			)
+
+		end
+	)
+
+end
+
+--==================================================
+-- PC MOUSE POINT
+--==================================================
+
+if UserInputService.MouseEnabled then
+
+	UserInputService.InputBegan:Connect(
+		function(inputObject, processed)
+
+			if processed then
+				return
+			end
+
+			if inputObject.UserInputType
+				~= Enum.UserInputType.MouseButton1 then
+
+				return
+
+			end
+
+			if currentMode ~= "POINT" then
+				return
+			end
+
+			if not pointSelecting then
+				return
+			end
+
+			local mousePosition =
+				UserInputService:GetMouseLocation()
+
+			local result =
+				raycastFromScreen(
+					mousePosition
+				)
+
+			if not result then
+
+				status.Text =
+					"NO TARGET"
+
+				return
+
+			end
+
+			setPoint(
+				result.Position
+			)
+
+		end
+	)
+
+end
+
+--==================================================
+-- RESET
+--==================================================
+
+resetButton.Activated:Connect(
+	function()
+
+		clearAllPortals()
+
+		status.Text =
+			"PORTALS RESET"
+
+	end
+)
+
+--==================================================
+-- GIVE / RESTORE GUN
+--==================================================
+
+local function giveGun()
+
+	local backpack = getBackpack()
+
+	-- Удаляем только лишние копии Portal_Gun
+	for _,obj in ipairs(backpack:GetChildren()) do
+
+		if obj:IsA("Tool")
+			and obj.Name == "Portal_Gun"
+			and obj ~= portal_gun then
+
+			obj:Destroy()
+
+		end
+
+	end
+
+	if LocalPlayer.Character then
+
+		for _,obj in ipairs(
+			LocalPlayer.Character:GetChildren()
+		) do
+
+			if obj:IsA("Tool")
+				and obj.Name == "Portal_Gun"
+				and obj ~= portal_gun then
+
+				obj:Destroy()
+
+			end
+
+		end
+
+	end
+
+	-- Если старой пушки нет, создаём новую
+	if not portal_gun
+		or portal_gun.Parent == nil then
+
+		portal_gun = nil
+		Handle = nil
+		portal_sound = nil
+
+		createGun()
+		connectTool()
+
+	end
+
+	-- Кладём в актуальный Backpack
+	if portal_gun
+		and portal_gun.Parent ~= backpack
+		and portal_gun.Parent ~= LocalPlayer.Character then
+
+		portal_gun.Parent = backpack
+
+	end
+
+end
+
+--==================================================
+-- INITIAL GIVE
+--==================================================
+
+createGun()
+
+portal_gun.Parent = getBackpack()
+
+--==================================================
+-- RESPAWN SAFE
+--==================================================
+
+LocalPlayer.CharacterAdded:Connect(
+	function(character)
+
+		-- Ждём появления нового персонажа
+		task.wait(0.5)
+
+		clearAllPortals()
+
+		-- Получаем актуальный Backpack
+		local newBackpack =
+			LocalPlayer:WaitForChild("Backpack")
+
+		Backpack = newBackpack
+
+		-- Старая Tool после смерти больше не используется
+		portal_gun = nil
+		Handle = nil
+		portal_sound = nil
+
+		-- Небольшая задержка, чтобы Roblox
+		-- закончил восстановление персонажа
+		task.wait(0.5)
+
+		-- Создаём полностью новую пушку
+		createGun()
+
+		if portal_gun then
+
+			connectTool()
+
+			portal_gun.Parent =
+				newBackpack
+
+		end
+
+		status.Text =
+			"POINT: FIRE → TAP A → TAP B"
+
+	end
+)
+
+--==================================================
+-- BACKPACK MONITOR
+--==================================================
+
+Backpack.ChildRemoved:Connect(function(child)
+
+	if child ~= portal_gun then
+		return
+	end
+
+	-- Не создаём копию во время обычного экипирования
+	task.delay(0.2,function()
+
+		local currentBackpack =
+			getBackpack()
+
+		if not portal_gun then
+			return
+		end
+
+		-- Если Tool действительно уничтожена,
+		-- создаём новую
+		if portal_gun.Parent == nil then
+
+			portal_gun = nil
+			Handle = nil
+			portal_sound = nil
+
+			createGun()
+			connectTool()
+
+			portal_gun.Parent =
+				currentBackpack
+
+		end
+
+	end)
+
+end)
+
+--==================================================
+-- START
+--==================================================
+
+setMode("POINT")
